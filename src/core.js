@@ -94,8 +94,8 @@ function archive(reason){
 const defaults=()=>({
  schema:2,profile:{},initial:null,started:false,plan:makePlan(),days:{},custom:[],versions:[],templates:practices.map((r,i)=>record({...workout(r,true),id:'practice'+i})),
  habits:['Утренняя зарядка','Перерыв от сидения','Вечерняя растяжка','Вода','Прогулка','Занятие или плановый отдых','Регулярное питание','Сон по режиму'].map((name,i)=>record({id:'h'+i,name})),
- prefs:{theme:'dark',mode:'simple',first:'mon',accent:'lime',currency:'₽',unit:'ml',badges:true,widgets:['training','rings','ready','quick','habits']},
- targets:{kcal:2275,p:130,f:75,c:270,fiber:25,water:1750,sleep:8,meals:3},timer:null,
+ prefs:{theme:'dark',mode:'simple',first:'mon',accent:'lime',currency:'₽',unit:'ml',badges:true,widgets:['training','rings','today','ready','quick','habits']},
+ targets:{kcal:2275,p:130,f:75,c:270,fiber:25,water:1750,sleep:8,meals:3,steps:6000},timer:null,
  favorites:[],foods:seedFoods(),recipes:seedRecipes(),menu:defaultMenu(),basket:seedBasket(),stock:[],budget:{},purchases:[],
  journal:[],reports:[],recommendations:[],goals:[],reminders:[],photos:[],tests:[],aiTemplate:'',createdAt:new Date().toISOString()
 });

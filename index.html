@@ -8,12 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="YOGA FIT">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Личный дневник тренировок, питания и восстановления">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co https://world.openfoodfacts.org; media-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>YOGA FIT</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" href="./icon.svg">
 <link rel="stylesheet" href="./style.css">
+<script defer src="./drivers.js"></script>
 <script defer src="./src/ui.js"></script>
 <script defer src="./src/catalog.js"></script>
 <script defer src="./src/core.js"></script>
@@ -25,9 +26,16 @@
 <script defer src="./src/extras.js"></script>
 <script defer src="./src/exchange.js"></script>
 <script defer src="./src/app.js"></script>
+<script defer src="./src/lifestyle.js"></script>
+<script defer src="./src/activity.js"></script>
+<script defer src="./src/fuel.js"></script>
+<script defer src="./src/online.js"></script>
+<script defer src="./src/dashboard.js"></script>
+<script defer src="./src/community.js"></script>
+<script defer src="./src/start.js"></script>
 </head>
 <body>
-<header id="top"></header>
+<div id="gate" hidden></div><header id="top"></header>
 <main id="app"><h1 style="padding:20vh 0;text-align:center">YOGA FIT</h1><p style="text-align:center">Открываем дневник…</p></main>
 <div id="floating"></div>
 <nav id="nav" aria-label="Разделы"></nav>

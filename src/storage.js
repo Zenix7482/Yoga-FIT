@@ -54,7 +54,17 @@ async function boot(){
   else{
    let raw=localStorage.getItem(legacyKey);
    state=migrate(raw?JSON.parse(raw):null);
-   if(await save()&&raw){localStorage.removeItem(legacyKey);toast('Старый дневник перенесён')}
+   if(await save()){
+    if(raw){localStorage.removeItem(legacyKey);toast('Старый дневник перенесён')}
+   }else if(!raw){
+    // Concurrent first launch. Reuse an existing commit only before any user input.
+    const committed=await readDB('diary','root');
+    if(committed?.schema===2){
+     const read=db.transaction('diary','readonly').objectStore('diary');
+     const take=key=>new Promise((resolve,reject)=>{const q=read.get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+     [state,revision]=await Promise.all([take('root'),take('revision')]);failed=false;$('#warning').textContent=''
+    }
+   }
   }
   const last=allDates().reverse().find(d=>sessionAt(d)&&!sessionAt(d).done);
   if(last){date=last;page='session'}

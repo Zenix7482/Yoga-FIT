@@ -54,22 +54,22 @@ const mealLog=(j=0)=>getDay().food?.map((x,i)=>[x,i]).filter(([x])=>x.meal===j)|
 let foodTab='day',cat='',recipeDraft;
 function dayFood(){
  const d=getDay(),t=totals(),g=state.targets,water=d.water||0;
- return card(`<div class="between"><div><b>Калории</b><div class="big">${num(t.kcal)} <small>${g.kcal?'/ '+g.kcal:''} ккал</small></div></div>${ring(percent(t.kcal,g.kcal),g.kcal?num(percent(t.kcal,g.kcal))+'%':'—')}</div>`+
+ return card((state.prefs.hidden?`<b>Макронутриенты</b>`:`<div class="between"><div><b>Калории</b><div class="big">${num(t.kcal)} <small>${g.kcal?'/ '+g.kcal:''} ккал</small></div></div>${ring(percent(t.kcal,g.kcal),g.kcal?num(percent(t.kcal,g.kcal))+'%':'—')}</div>`+note(caloriesLeft()))+
  `<div class="three nutrients">${['p','f','c'].map(k=>`<div><small>${macros[k]}</small><b>${num(t[k])} г</b>${g[k]?`<progress max="${g[k]}" value="${t[k]}"></progress><small>${num(percent(t[k],g[k]))}%</small>`:''}</div>`).join('')}</div>`+
- note('Клетчатка · '+num(t.fiber)+' г. По БЖУ · '+num(calories(t))+' ккал')+link('targets','Настроить цели'))+
- card(`<div class="between">${btn('water',icon('water')+waterText(water),'link')}${btn('drink','+ 250 мл')}</div>`)+
- title('Приёмы пищи',btn('meal:new','Добавить','primary'))+stack(btn('copyMeal','Из другого дня'),btn('foodTab:foods','База продуктов'))+
- meals.map((name,j)=>card(`<div class="between"><b>${name}</b>${ib('meal:new:'+j,'plus','Добавить')}</div>`+mealLog(j).map(([x,i])=>row('meal:'+i,'food',x.name,`${num(x.grams)} г · ${num(x.kcal*x.grams/100)} ккал`)).join(''),'meal')).join('')
+ note('Клетчатка · '+num(t.fiber)+' г'+(state.prefs.hidden?'':' · По БЖУ '+num(calories(t))+' ккал'))+link('targets','Настроить цели'))+
+ hydrationCard()+
+ foodTools()+title('Приёмы пищи',btn('meal:new','Добавить','primary'))+stack(btn('copyMeal','Из другого дня'),btn('foodTab:foods','База продуктов'))+
+ meals.map((name,j)=>card(`<div class="between"><b>${name}</b>${ib('meal:new:'+j,'plus','Добавить')}</div>`+mealLog(j).map(([x,i])=>row('meal:'+i,'food',x.name,`${num(x.grams)} г ${state.prefs.hidden?'':'· '+num(x.kcal*x.grams/100)+' ккал'}`)).join(''),'meal')).join('')
 }
 function waterText(v){return state.prefs.unit==='l'?String(v/1000).replace('.',',')+' л':v+' мл'}
 function foodLibrary(){
- return title('Продукты',btn('product','+ Создать'))+note('В базе примерные значения. Уточни их по своей упаковке. Крупы и бобовые указаны в сухом виде.')+select('cat','Категория',{'':'Все',...opts(categories)},cat)+searchBox()+
- lines(state.foods.filter(x=>!cat||x.category===cat).map(x=>searchable(x.name+' '+(x.brand||''),row('fromFood:'+x.id,'food',x.name,x.kcal+' ккал / 100 г · '+x.condition)+link('product:'+x.id,'Свойства и цена'))).join('')||empty('Нет продуктов'))
+ return title('Продукты',btn('product','+ Создать'))+stack(btn('scan','Штрихкод'),btn('favfoods','★ Избранные'))+note('В базе примерные значения. Уточни их по своей упаковке. Крупы и бобовые указаны в сухом виде.')+select('cat','Категория',{'':'Все',...opts(categories)},cat)+searchBox()+
+ lines(state.foods.filter(x=>!cat||x.category===cat).map(x=>searchable(x.name+' '+(x.brand||''),row('fromFood:'+x.id,'food',x.name,x.kcal+' ккал / 100 г · '+x.condition)+link('product:'+x.id,'Свойства и цена')+btn('star:'+x.id,isStar(x.id)?'★':'☆','circle','Избранное'))).join('')||empty('Нет продуктов'))
 }
 changes.cat=el=>{cat=el.value;render()};
-function product(id){
- const x=foodBy(id)||{};
- show('Карточка продукта',form('product:'+(id||''),tx('name','Продукт',x.name,true,80)+select('category','Раздел',opts(categories),x.category||'Свои')+tx('brand','Производитель',x.brand)+tx('condition','Состояние',x.condition||'Сырой')+tx('source','Источник',x.source||'Этикетка')+title('На 100 г')+`<div class="two">${Object.entries({...macros,sugar:'Сахар',pack:'Масса пачки, г',price:'Цена пачки',portion:'Порция, г'}).map(([k,l])=>nf(k,l,x[k],k==='pack'||k==='portion'?.1:0,k==='kcal'?1200:['pack','price','portion'].includes(k)?1e7:100,'any',['kcal','p','f','c'].includes(k))).join('')}</div>`))
+function product(id,seed){
+ const x=foodBy(id)||seed||{};
+ show('Карточка продукта',form('product:'+(id||''),tx('name','Продукт',x.name,true,80)+field('barcode','Штрихкод',x.barcode||'','text','inputmode="numeric" maxlength="14"')+select('category','Раздел',opts(categories),x.category||'Свои')+tx('brand','Производитель',x.brand)+tx('condition','Состояние',x.condition||'Сырой')+tx('source','Источник',x.source||'Этикетка')+title('На 100 г')+`<div class="two">${Object.entries({...macros,sugar:'Сахар',pack:'Масса пачки, г',price:'Цена пачки',portion:'Порция, г'}).map(([k,l])=>nf(k,l,x[k],k==='pack'||k==='portion'?.1:0,k==='kcal'?1200:['pack','price','portion'].includes(k)?1e7:100,'any',['kcal','p','f','c'].includes(k))).join('')}</div>`))
 }
 function recipeList(){
  return title('Рецепты',btn('recipeEdit','+ Создать'))+searchBox()+lines([...state.recipes].sort((a,b)=>+isStar(b.id)-+isStar(a.id)).map(r=>searchable(r.name,row('recipe:'+r.id,'food',(isStar(r.id)?'★ ':'')+r.name,portionText(recipeData(r).per)))).join(''))
@@ -128,7 +128,7 @@ function buy(id,k='basket'){
 }
 function generate(){
  show('Подбор меню',form('generate',note('Подбор из твоих рецептов по энергии, белку, времени и запасам. Для лимита расходов укажи цены всех ингредиентов.')+
- nf('limit','Лимит на день',state.budget.day,0,1e6)+nf('time','До минут на блюдо',60,1,1440,1,true)+nf('count','Приёмов',state.targets.meals||4,3,4,1,true)+tx('avoid','Исключить продукты через запятую','')+box('home','Только из имеющихся продуктов'),'Предпросмотр'))
+ select('scope','Заменить',{week:'Всю неделю',day:'Только '+weekdays[when(date)-1]},'week')+nf('limit','Лимит на день',state.budget.day,0,1e6)+nf('time','До минут на блюдо',60,1,1440,1,true)+nf('count','Приёмов',state.targets.meals||4,3,4,1,true)+tx('avoid','Исключить продукты через запятую','')+box('home','Только из имеющихся продуктов'),'Предпросмотр'))
 }
 let proposedMenu;
 act({foodTab:k=>{foodTab=k;render()},product,recipe,recipeEdit,fromFood:id=>{const x=foodBy(id);meal('new',0,{...x,meal:0,grams:x.portion||100})},
@@ -146,7 +146,7 @@ act({foodTab:k=>{foodTab=k;render()},product,recipe,recipeEdit,fromFood:id=>{con
  x.checked=!x.checked;commit()},
  basketMenu:()=>{if(confirm('Заменить список покупок по текущему меню с вычетом запасов?')){state.basket=basketFromMenu(state.menu);commit()}}
 });
-submit({product:(f,id)=>{for(const k of [...macroKeys,'sugar','price','pack','portion'])f[k]=asNum(f[k]);upsert(state.foods,id,f);commit()},
+submit({product:(f,id)=>{if(f.barcode){check(validCode(f.barcode),'Проверь контрольную цифру штрихкода');check(!state.foods.some(x=>x.id!==id&&x.barcode===f.barcode),'Штрихкод уже есть в базе')}for(const k of [...macroKeys,'sugar','price','pack','portion'])f[k]=asNum(f[k]);upsert(state.foods,id,f);commit()},
  recipe:f=>{const r=readRecipe(f);upsert(state.recipes,r.id,r);commit();recipe(state.recipes.find(x=>x.id===r.id)?.id||state.recipes.at(-1).id)},
  eat:(f,id)=>{const r=recipeBy(id),v=recipeData(r);const grams=r.yield?r.yield/r.servings:100;
  (edit().food??=[]).push(record({meal:+f.meal,name:r.name+(r.yield?'':' · 100 г = порция'),grams:grams*f.qty,...(v.unit||v.per),cost:v.each==null?null:v.each*f.qty}));foodTab='day';commit()},
@@ -162,5 +162,6 @@ submit({product:(f,id)=>{for(const k of [...macroKeys,'sugar','price','pack','po
   }).filter(x=>!f.limit||x.each!=null&&x.each<=f.limit/n).sort((a,b)=>a.cost-b.cost);
   check(choices.length,'Нет подходящих блюд. Проверь фильтры и цены.');
   proposedMenu=weekdays.map((_,i)=>Array.from({length:n},(_,j)=>choices[(i+j)%Math.min(choices.length,n+2)].id));
+  if(f.scope==='day')proposedMenu=state.menu.map((prev,i)=>i===when(date)-1?proposedMenu[i]:prev);
   show('Проверка меню',note('Ориентировочный подбор. Запасы проверяются на одну порцию каждого блюда. Проверь суммарный дефицит через «Из меню».')+proposedMenu.map((r,i)=>note(esc(weekdays[i]+' · '+r.map(id=>recipeBy(id).name).join(', ')))).join('')+big('applyMenu','Заменить меню'))
 }});

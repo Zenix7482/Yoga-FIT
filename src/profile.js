@@ -17,7 +17,7 @@ const qFields=brief.flatMap(b=>b.slice(1));
 let step=0;
 function welcome(){
  show('Твой первый цикл',`<div class="welcome"><b>YOGA FIT</b><h1>30 дней движения</h1><p>Сила · йога · мобильность</p></div>`+
- note('Начни с готовой программы или загрузи личный JSON. Данные останутся на этом устройстве. После загрузки профиля ответы можно проверить и изменить.')+
+ note('Начни с готовой программы или загрузи личный JSON. Сохраняем на устройстве. Для переноса понадобится резервная копия. После загрузки профиля ответы можно проверить и изменить.')+
  filePicker('import')+big('accept','Начать с готовым планом')+btn('brief:0','Пройти брифинг','soft wide gap')+note('День 1 — сегодня. В плане можно выбрать другую дату.'))
 }
 function briefForm(i=0){
@@ -65,8 +65,9 @@ const scale=l=>[l,'из 10',0,10,1];
 const measures={sleep:['Сон','ч',0,24],quality:scale('Качество сна'),energy:scale('Энергия'),fatigue:scale('Усталость'),stress:scale('Стресс'),soreness:scale('Боль в мышцах'),pain:scale('Боль в суставах'),mobility:scale('Подвижность'),desire:scale('Желание заниматься'),time:['Свободное время','мин',1,1440,1],well:scale('Самочувствие'),mood:scale('Настроение'),stiff:scale('Скованность'),posture:scale('Осанка'),flexibility:scale('Гибкость'),
  weight:['Вес','кг',1,500],height:['Рост','см',50,260],fat:['Жир','%',0,100],muscle:['Мышечная масса','кг',0,500],
  ...Object.fromEntries(Object.entries({waist:'Талия',chest:'Грудь',abdomen:'Живот',hips:'Таз',thigh:'Бедро',arm:'Бицепс',forearm:'Предплечье',neck:'Шея',calf:'Голень'}).map(([k,l])=>[k,[l,'см',1,350]])),
- steps:['Шаги','шаг.',0,250000,1],distance:['Ходьба','км',0,500],running:['Бег','км',0,500],active:['Активность','мин',0,1440],pulse:['Пульс в покое','уд/мин',1,300,1],heart:['Пульс','уд/мин',1,300,1]};
-const groups={ready:['Перед тренировкой',Object.keys(measures).slice(0,11)],sleep:['Сон',['sleep','quality']],well:['Самочувствие',Object.keys(measures).slice(2,15)],body:['Замеры тела',Object.keys(measures).slice(15,28)],activity:['Активность',Object.keys(measures).slice(28)]};
+ steps:['Шаги','шаг.',0,250000,1],distance:['Ходьба','км',0,500],running:['Бег','км',0,500],active:['Активность','мин',0,1440],pulse:['Пульс в покое','уд/мин',1,300,1],heart:['Пульс','уд/мин',1,300,1],
+ floors:['Этажи','эт.',0,9999,1],hrv:['ВСР','мс',0,3000],spo2:['SpO₂','%',0,100],sys:['Верхнее АД','мм рт. ст.',1,400],dia:['Нижнее АД','мм рт. ст.',1,300],sedentary:['Без движения','мин',0,1440],screen:['У экрана','мин',0,1440],nap:['Дневной сон','мин',0,1440],morning:scale('Бодрость утром')};
+const groups={ready:['Перед тренировкой',Object.keys(measures).slice(0,11)],sleep:['Сон',['sleep','quality','nap','morning']],well:['Самочувствие',Object.keys(measures).slice(2,15)],body:['Замеры тела',Object.keys(measures).slice(15,28)],activity:['Активность',Object.keys(measures).slice(28,-2)]};
 function measure(k,after=''){
  const [l,ks]=groups[k],h=getDay().health||{};
  show(l,form('measure:'+k+':'+after,note(fmt(date)+' · Оцени ощущения от 0 до 10. У боли 0 означает отсутствие. Оставь пустым неизвестное значение.')+
@@ -81,7 +82,7 @@ changes.bed=changes.wake=()=>{
 submit({measure:(f,k,after)=>{
  const h=edit().health??={};
  for(const m of groups[k][1])if(f[m]==='')delete h[m];else h[m]=+f[m];
- if('bed'in f)Object.assign(h,{bed:f.bed,wake:f.wake});
+ if('bed'in f){Object.assign(h,{bed:f.bed,wake:f.wake});if(f.sleep==='')delete edit().phases}
  if('ill'in f)Object.assign(h,{ill:f.ill?f.ill==='yes':null,painNote:f.painNote});
  commit();if(after)pickMode()
 }});

@@ -21,24 +21,28 @@ const healthSchema=obj({...Object.fromEntries(Object.entries(measures).map(([k,[
 const targetSchema=obj(Object.fromEntries(Object.keys(goals).map(k=>[k,number(.01,2e5)])),[]);
 const exerciseSchema=obj({...meta,name:str(70,1),en:txt,unit:one(['раз','мин','сек']),category:typeRule,cue:txt,group:arr(int(0,18),0,19),alt:str(80),caution:txt,level:txt,easy:txt,hard:txt,side:bool,equipment:txt},['id','name','unit','category','cue','group']);
 const foodFields={name:str(120,1),kcal:number(0,1200),p:number(0,100),f:number(0,100),c:number(0,100),fiber:maybe(number(0,100))};
-const foodSchema=rec({...foodFields,category:txt,portion:nRule,price:nRule,pack:nRule,source:txt,condition:txt,brand:txt,sugar:maybe(number(0,100))},['id','name','kcal','p','f','c','category','condition']);
+const foodSchema=rec({...foodFields,category:txt,portion:nRule,price:nRule,pack:nRule,barcode:{...str(14),pattern:'^([0-9]{8,14})?$'},source:txt,condition:txt,brand:txt,sugar:maybe(number(0,100))},['id','name','kcal','p','f','c','category','condition']);
 const mealSchema=rec({...foodFields,grams:number(0.01,1e7),meal:int(0,3),cost:maybe(number(0,1e15))},['name','grams','meal','kcal','p','f','c']);
 const recipeSchema=rec({name:str(80,1),ingredients:arr(obj({food:idRule,grams:number(.1,10000)}),1,200),method:txt,servings:int(1,100),minutes:int(1,1440),yield:maybe(number(1,100000))},['id','name','ingredients','method','servings','minutes']);
-const menuSchema=arr(arr(idRule,1,4),7,7),habitSchema=rec({name:str(60,1),archived:bool},['id','name']);
+const menuSchema=arr(arr(idRule,1,4),7,7),habitSchema=rec({name:str(60,1),archived:bool,week:arr(int(1,7),1,7),kind:txt,routine:txt,icon:one(['check','moon','clock','water','yoga','shoe','list','health','plan']),tint:one(['lime','sky','gold','rose']),target:number(0.01,100000),unit:txt,seconds:int(0,7200),avoid:bool,begin:iso},['id','name']);
 const reportSchema=rec({date:iso,text:str(1000000,1)},['date','text']);
 const dict=x=>obj({},[],x);
-const diarySchema=rec({food:arr(mealSchema),water:number(0,30000),checks:arr(idRule),note:txt,health:healthSchema,session:logSchema,painMap:dict(int(0,10)),scores:dict(rec({v:number(),note:txt}))},[]);
+const diarySchema=rec({
+ drinks:arr(rec({ml:number(1,5000),kind:txt,caf:number(0,2000),sweet:bool,time:timeRule},['id','ml','kind','caf','sweet','time'])),
+ rituals:dict(obj({value:nRule,freeze:bool,reason:txt})),tasks:arr(rec({name:txt,done:bool},['id','name','done'])),
+ tracker:txt,phases:dict(number(0,1440)),symptoms:txt,cycle:txt,route:arr(arr(number(-180,180),2,2),0,10000),
+ food:arr(mealSchema),water:number(0,30000),checks:arr(idRule),note:txt,health:healthSchema,session:logSchema,painMap:dict(int(0,10)),scores:dict(rec({v:number(),note:txt}))},[]);
 const shopping=rec({food:idRule,grams:number(),paid:nRule,checked:bool,bought:iso,expiry:str(10)},['food','grams']);
 const goalSchema=rec({name:txt,unit:txt,category:txt,status:txt,priority:txt,start:nRule,end:nRule,now:nRule,history:arr(txt),deadline:str(10),key:txt});
 const backupSchema=obj({
  schema:one([2]),createdAt:txt,updatedAt:txt,profile:qSchema,initial:maybe(qSchema),started:bool,plan:planSchema,days:dict(diarySchema),
  custom:arr(exerciseSchema),versions:arr(rec({reason:txt,plan:planSchema})),templates:arr(daySchema),habits:arr(habitSchema),
- prefs:obj({theme:one(['auto','light','dark']),mode:one(['simple','pro']),first:one(['mon','sun']),accent:one(['lime','sky','mint']),currency:str(8),unit:one(['l','ml']),badges:bool,widgets:arr(idRule),format:txt,from:timeRule,to:timeRule,compact:bool},['theme','mode','first','accent','currency','unit','badges','widgets']),
+ prefs:obj({theme:one(['auto','light','dark']),mode:one(['simple','pro']),first:one(['mon','sun']),accent:one(['lime','sky','mint']),currency:str(8),unit:one(['l','ml']),nav:arr(one(['plan','food','chart','health','journal','ai','tests']),3,3),skin:one(['lime','sky','mint','gold']),owned:arr(one(['mint','sky','gold']),0,3),goalWeight:nRule,glass:int(1,3000),bottle:int(1,3000),extraMl:int(0,3000),hidden:bool,badges:bool,widgets:arr(idRule),format:txt,from:timeRule,to:timeRule,compact:bool},['theme','mode','first','accent','currency','unit','badges','widgets']),
  targets:targetSchema,timer:maybe(obj({work:number(),rest:number(),rounds:int(1,100),elapsed:number(0,1e15),since:maybe(number(0,1e15)),label:txt})),
  favorites:arr(idRule),foods:arr(foodSchema,1),recipes:arr(recipeSchema,1),menu:menuSchema,basket:arr(shopping),stock:arr(shopping),budget:dict(nRule),purchases:arr(rec({source:idRule,date:iso,name:txt,paid:number(0,1e15)})),
  journal:arr(rec({date:iso,tag:txt,text:txt})),reports:arr(reportSchema),recommendations:arr(reportSchema),goals:arr(goalSchema),
  reminders:arr(rec({name:txt,time:timeRule,days:arr(int(0,6),1,7),dismiss:txt,snooze:number(0,1e15)},['id','name','time','days'])),
- photos:arr(rec({date:iso,angle:one(angles),weight:nRule,note:txt})),tests:arr(arr(txt,3,3)),aiTemplate:str(12000),lastBackup:iso
+ photos:arr(rec({date:iso,angle:one(angles),weight:nRule,note:txt})),tests:arr(arr(txt,3,3)),aiTemplate:str(12000),lastBackup:iso,fasting:obj({since:nRule,goal:number(1,24),history:arr(obj({begin:number(1,1e15),end:number(1,1e15)}))})
 },Object.keys(defaults()));
 const bodies={
  user_profile:{profile:qSchema},workout_program:{program:planSchema},weekly_schedule:{days:arr(daySchema,7,7),offset:int(0,359)},
@@ -80,6 +84,8 @@ function verify(b){
   const ids=b[k].map(o=>o.id);check(ids.every(Boolean)&&new Set(ids).size===ids.length,'Повтор или отсутствие id · '+k)
  }
  const known=new Set([...Object.keys(baseInfo),...b.custom.map(x=>x.id)]);
+ if(b.prefs.nav)check(new Set(b.prefs.nav).size===3,'Повтор раздела меню');
+ const codes=b.foods.map(x=>x.barcode).filter(Boolean); check(codes.length===new Set(codes).size,'Дублируется штрихкод');
  for(const e of b.custom)check(!Object.hasOwn(baseInfo,e.id)&&(!e.alt||known.has(e.alt)),'Проверь id или замену · '+e.id);
  function checkDay(w){for(const it of w.items)check(known.has(it.id),'Неизвестное упражнение · '+it.id)}
  for(const p of [b.plan,...b.versions.map(v=>v.plan)])p.days.forEach(checkDay);
@@ -132,7 +138,7 @@ function previewImport(p){
    if(old){check(JSON.stringify(old)===JSON.stringify(x),'Этот id уже занят · '+x.id);continue}
    list.push(record(x))
   }
-  if(k==='goals')next.targets=p.targets
+  if(k==='goals')next.targets={...next.targets,...p.targets}
  }else{
   const dates=new Set();
   for(const x of p.records){
@@ -161,7 +167,7 @@ async function apply(){
  await queue;check(pending&&revision===pending.revision,'Данные изменились. Повтори проверку.');
  const {p,next}=pending,prev=state;state=next;
  if(!await save(p.images?{clear:true,put:Object.entries(p.images)}:{})){state=prev;return}
- pending=null;period=7;metric='minutes';date=today();go('home');toast('Импорт завершён')
+ pending=null;period=7;metric='minutes';date=today();if(onDevice())nativeAlarms(true).catch(retry);go('home');toast('Импорт завершён')
 }
 function exchange(){
  show('Обмен данными',filePicker('import')+form('paste',`<label>Вставь JSON<textarea name="json" rows="5" required></textarea></label>`,'Проверить')+
@@ -230,7 +236,7 @@ function reportData(f,dates){
  if(f.training)d.sessions=days(({session:s})=>s&&({...s,note:f.comments?s.note:undefined,actual:s.actual.map(a=>a.map(x=>!x?null:{...x,comment:f.comments?x.comment:undefined}))}));
  if(f.body)d.body=days(x=>({values:split(x.health,true),tests:x.scores&&Object.fromEntries(Object.entries(x.scores).map(([k,y])=>[testList()[k]?.[0]||k,f.comments?y:y.v]))}));
  if(f.well)d.recovery=days(x=>({...split(x.health,false),painMap:x.painMap}));
- if(f.nutrition)d.nutrition={diary:days(x=>({food:x.food,water:x.water})),stock:state.stock,menu:state.menu,foods:state.foods,recipes:state.recipes,averages:Object.fromEntries([...macroKeys,'water','meals'].map(k=>[k,mean(actual(dates.map(s=>valueAt(s,k))))]))};
+ if(f.nutrition)d.nutrition={diary:days(x=>({food:x.food,water:x.water,drinks:x.drinks})),stock:state.stock,menu:state.menu,foods:state.foods,recipes:state.recipes,averages:Object.fromEntries([...macroKeys,'water','meals'].map(k=>[k,mean(actual(dates.map(s=>valueAt(s,k))))]))};
  if(f.habits)d.habits={list:state.habits,log:days(x=>x.checks)};
  if(f.comments)d.comments={journal:state.journal.filter(x=>dates.includes(x.date)),notes:days(x=>x.note)};
  if(f.library)d.exercises=catalog();

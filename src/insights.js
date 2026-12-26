@@ -7,12 +7,13 @@ const baseTests=[
  ['Ходьба','мин','Иди в разговорном темпе, остановись до утомления.'],['Дистанция','км','Пройди одинаковое время, укажи его в комментарии.'],['Усилие','из 10','Оцени нагрузку после привычной ходьбы.']
 ];
 const testList=()=>[...baseTests,...state.tests];
-const metrics=()=>({minutes:['Занятия','мин'],sets:['Подходы','шт.'],reps:['Повторения','раз'],seconds:['Время упражнений','с'],volume:['Внешний объём','кг'],...measures,
+const metrics=()=>({caffeine:['Кофеин','мг'],sugarDrinks:['Сладкие напитки','мл'],minutes:['Занятия','мин'],sets:['Подходы','шт.'],reps:['Повторения','раз'],seconds:['Время упражнений','с'],volume:['Внешний объём','кг'],...measures,
  bmi:['ИМТ','кг/м²'],rolling:['Средний вес за 7 дней','кг'],ready:['Готовность','из 100'],kcal:['Энергия еды','ккал'],p:['Белки','г'],f:['Жиры','г'],c:['Углеводы','г'],fiber:['Клетчатка','г'],water:['Вода','мл'],habits:['Привычки','шт.'],meals:['Приёмы пищи','шт.'],
  ...Object.fromEntries(testList().map(([n,u],i)=>['test_'+i,['Тест · '+n,u]])),
  ...Object.fromEntries(Object.values(catalog()).flatMap(e=>[['ex_'+e.id,[e.name,e.unit]],['kg_'+e.id,[e.name+' · вес','кг']]]))});
 function valueAt(d,k){
  const day=getDay(d),s=day.session,h=day.health||{};
+ if(k==='caffeine')return day.drinks?.length?caffeine(d):null;if(k==='sugarDrinks')return day.drinks?.length?sum(day.drinks.filter(x=>x.sweet).map(x=>x.ml)):null;
  if(k==='bmi')return bmi(h.weight,h.height||state.profile.height);
  if(k==='rolling'){const a=actual(span(plus(d,-6),7).map(d=>getDay(d).health?.weight));return a.length===7?mean(a):null}
  if(k==='ready')return readiness(h);

@@ -1,11 +1,12 @@
 'use strict';
-let libraryType='',selectedWorkout;
+let muscleFilter='',toolFilter='',libraryType='',selectedWorkout;
 const exerciseOptions=()=>Object.fromEntries(Object.values(catalog()).sort((a,b)=>a.name.localeCompare(b.name,'ru')).map(x=>[x.id,x.name]));
 const isStar=id=>state.favorites.includes(id);
 function star(id){state.favorites=isStar(id)?state.favorites.filter(v=>v!==id):[...state.favorites,id];commit()}
 function library(){
  let list=Object.values(catalog()).filter(e=>!libraryType||(libraryType==='fav'?isStar(e.id):libraryType==='own'?state.custom.includes(e):e.category===libraryType));
- return title('Упражнения',btn('newex','+ Создать'))+select('library','Направление',{'':'Все упражнения',fav:'Избранное',own:'Мои',...types},libraryType)+searchBox('Поиск по названию или мышце')+
+ list=list.filter(e=>(muscleFilter===''||e.group.includes(+muscleFilter))&&(!toolFilter||(e.equipment||'Без инвентаря')===toolFilter));
+ return `<div class="two">${select('muscleFilter','Мышцы',{'':'Все',...muscles},muscleFilter)}${select('toolFilter','Оборудование',{'':'Любое',...opts(Object.values(catalog()).map(e=>e.equipment||'Без инвентаря'))},toolFilter)}</div>`+title('Упражнения',btn('newex','+ Создать'))+select('library','Направление',{'':'Все упражнения',fav:'Избранное',own:'Мои',...types},libraryType)+searchBox('Поиск по названию или мышце')+
  lines(list.map(e=>searchable([e.name,e.en,...e.group.map(k=>muscles[k])].join(' '),row('exercise:'+e.id,tIcon(e.category),(isStar(e.id)?'★ ':'')+e.name,join([e.en,e.equipment])))).join('')||empty('Список пока пуст'))
 }
 changes.library=el=>{libraryType=el.value;render()};
@@ -13,7 +14,7 @@ function exercise(id){
  const e=ex(id),r=records(id,today()),alt=ex(e.alt);
  const history=r.slice().reverse().map(x=>row('train:'+x.date,'chart',fmt(x.date),`Всего ${x.total} ${e.unit} · лучший подход ${x.best}${x.kg?' · '+x.kg+' кг':''}`)).join('');
  show(e.name,note(esc(join([e.en,types[e.category],e.equipment||'Без инвентаря',e.level||(['pull','chin','pushup','side','dog'].includes(id)?'Продвинутый':'Базовый')])))+
-  title('Техника')+note(esc(e.cue))+note(esc(e.group.map(k=>muscles[k]).join(' · ')||'Расслабление'))+
+  title('Техника')+note(esc(e.cue))+videoCard(id)+note(esc(e.group.map(k=>muscles[k]).join(' · ')||'Расслабление'))+
   note(esc(e.caution||'Не ускоряйся за счёт рывков, не задерживай дыхание. В силовых движениях выдыхай при усилии.'))+
   note('Проще · '+esc(e.easy||'Уменьши амплитуду')+'<br>Сложнее · '+esc(e.hard||'Увеличь объём после адаптации'))+
   (alt&&alt.id!==id?row('exercise:'+alt.id,'arrow','Альтернатива',alt.name):'')+
@@ -39,7 +40,7 @@ views.plan=()=>{
  if(planView==='journal')body=lines(allDates().reverse().filter(s=>sessionAt(s)).map(s=>{const l=sessionAt(s);return row('train:'+s,tIcon(l.workout.type),l.workout.title,`${fmt(s)} · ${l.done?l.minutes+' мин':'В процессе'} · ${doneCount(s)} подх.`)}).join('')||empty('Начатые занятия появятся здесь.'));
  if(planView==='all'){
   body=card(`<div class="between"><b>${esc(p.name)}</b>${ib('programs','edit','Управление программами')}</div>`+note(fmt(p.start)+' — '+fmt(plus(p.start,p.days.length-1))+' · '+p.days.length+' дн.')+
-    stack(btn('programs','Циклы'),btn('swap','Перенос'),btn('choose','Вне плана'),btn('exchange','JSON')))+
+    stack(btn('presets','Подобрать план'),btn('programs','Циклы'),btn('swap','Перенос'),btn('choose','Вне плана'),btn('exchange','JSON')))+
     note('Интенсивность 5–6 из 10. Усложнение только после оценки результатов. Дни 1, 15 и 30 подойдут для контрольных тестов.')+link('nav:tests','Тесты формы');
   p.days.forEach((w,i)=>{
    const s=plus(p.start,i),log=sessionAt(s);
@@ -129,7 +130,7 @@ views.session=()=>{
   const rec=w.items.filter(it=>{const r=records(it.id,date);return r.length>1&&r.at(-1).date===date&&r.at(-1).best>Math.max(...r.slice(0,-1).map(x=>x.best))});
   head+=card(`<div class="between"><b>${s.done?s.minutes+' мин':`<span id="elapsed">${clock(Math.floor(elapsed(s)/1000))}</span>`}</b>${s.done?'RPE '+(s.rpe??'—'):btn('pause',s.since?'Пауза':'Продолжить')}${btn('finish',s.done?'Изменить':'Завершить','primary')}</div><progress max="${n}" value="${m.sets}"></progress><small>${m.sets} из ${n} подх. · ${s.done?m.completed+' упр.':'Осталось '+remaining+' упр.'}</small>`+
    (s.done?note(`${m.reps} повт. · ${num(m.volume)} кг внешней нагрузки · ${num(m.seconds)} с удержаний и активности`)+
-   (prev?note('Подходы к '+fmt(prev)+' · '+trend(m.sets,summary(sessionAt(prev)).sets)):'')+
+   energyUsed(s)+(prev?note('Подходы к '+fmt(prev)+' · '+trend(m.sets,summary(sessionAt(prev)).sets)):'')+
    (rec.length?note('Новый лучший подход · '+rec.map(it=>esc(ex(it.id).name)).join(', ')):'')+empty(s.note):
    next>=0?big('scroll:'+next,'Далее · '+esc(ex(w.items[next].id).name)):''))
  }else if(date<=today())head+=big('begin','Начать занятие')

@@ -1,6 +1,8 @@
-const prefix='yogafit:'+self.registration.scope+'|',cacheName=prefix+'d0886e8da09d15';
+const prefix='yogafit:'+self.registration.scope+'|',cacheName=prefix+'4de8214ab71cda';
 const files=[
   "./",
+  "drivers.js",
+  "privacypolicy.html",
   "index.html",
   "manifest.webmanifest",
   "style.css",
@@ -9,14 +11,21 @@ const files=[
   "apple-touch-icon.png",
   "icon-192.png",
   "icon-512.png",
+  "src/activity.js",
   "src/app.js",
   "src/catalog.js",
+  "src/community.js",
   "src/core.js",
+  "src/dashboard.js",
   "src/exchange.js",
   "src/extras.js",
+  "src/fuel.js",
   "src/insights.js",
+  "src/lifestyle.js",
   "src/nutrition.js",
+  "src/online.js",
   "src/profile.js",
+  "src/start.js",
   "src/storage.js",
   "src/ui.js",
   "src/workouts.js"

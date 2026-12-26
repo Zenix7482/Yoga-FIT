@@ -26,10 +26,10 @@ submit({entry:(f,id)=>{check(f.text.trim());upsert(state.journal,id,f);commit()}
 function streak(h){
  let n=0,s=date;while(getDay(s).checks?.includes(h.id)){s=plus(s,-1);n++}return n
 }
-const reminderTypes=['Тренировка','Зарядка','Растяжка','Перерыв','Питание','Вода','Сон','Еженедельный отчёт','Замеры','Резервная копия'];
+const reminderTypes=['Лекарства','Витамины','Прогулка','Подготовка ко сну','Тренировка','Зарядка','Растяжка','Перерыв','Питание','Вода','Сон','Еженедельный отчёт','Замеры','Резервная копия'];
 function reminders(){
- show('Напоминания',note('Баннеры работают при открытом приложении. Для системных напоминаний импортируй файл .ics в календарь.')+
- big('alarm','Добавить')+state.reminders.map(x=>row('alarm:'+x.id,'clock',x.name,x.time+' · '+x.days.map(i=>weekdays[i]).join(', '))).join('')+
+ show('Напоминания',note('В открытом приложении появятся баннеры. Можно также экспортировать напоминания в календарь.')+
+ big('alarm','Добавить')+(window.devices?.native?big('nativeAlarms','Обновить уведомления телефона')+note('Повтори синхронизацию после изменения или удаления расписания.'):'')+state.reminders.map(x=>row('alarm:'+x.id,'clock',x.name,x.time+' · '+x.days.map(i=>weekdays[i]).join(', '))).join('')+
  form('quiet',`<div class="two">${field('from','Тишина с',state.prefs.from,'time')}${field('to','до',state.prefs.to,'time')}</div>`)+
  stack(btn('ics','Календарь .ics'),btn('breakClock','Перерыв через 50 мин')))
 }
@@ -54,8 +54,8 @@ function ics(){
 act({reminders,ics,breakClock:()=>runTimer(3000,0,1,'До перерыва'),
  later:id=>{state.reminders.find(x=>x.id===id).snooze=Date.now()+600000;commit()},
  dismiss:id=>{state.reminders.find(x=>x.id===id).dismiss=today();commit()},
- alarm:id=>{const x=state.reminders.find(x=>x.id===id)||{};
- show('Напоминание',form('alarm:'+(id||''),select('name','Повод',opts(reminderTypes),x.name)+field('time','Время',x.time||'09:00','time','required')+`<div class="three">${weekdays.map((d,i)=>box('d'+i,d,!x.days||x.days.includes(i))).join('')}</div>`)+removable('reminders',id))}
+ alarm:id=>{const x=state.reminders.find(x=>x.id===id)||{name:alarmPreset};alarmPreset='';
+ show('Напоминание',form('alarm:'+(id||''),tx('name','Повод',x.name||'Тренировка',true,60)+select('occasion','Быстрый выбор',{'':'Свой текст',...opts(reminderTypes)},'')+field('time','Время',x.time||'09:00','time','required')+`<div class="three">${weekdays.map((d,i)=>box('d'+i,d,!x.days||x.days.includes(i))).join('')}</div>`)+removable('reminders',id))}
 });
 submit({quiet:f=>{Object.assign(state.prefs,f);commit()},
  alarm:(f,id)=>{const days=weekdays.map((_,i)=>i).filter(i=>f['d'+i]);check(days.length,'Выбери дни');upsert(state.reminders,id,{days,time:f.time,name:f.name,dismiss:''});save();render();reminders()}});

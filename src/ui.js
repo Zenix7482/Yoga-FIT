@@ -58,11 +58,12 @@ const tip=()=>`<div class="safety">${icon('shield',19)}<span>${safety}</span></d
 let toastTimeout;
 function toast(message){$('#toast').textContent=message;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('#toast').textContent='',3200)}
 function show(name,body){
+  if(typeof stopReading==='function')stopReading();
   modal.innerHTML=`<div class="between dialogtop"><h2>${esc(name)}</h2>${ib('close','close','Закрыть')}</div><div class="sheet">${body}</div>`;
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
-function close(){modal.close();modal.innerHTML=''}
+function close(){if(typeof stopReading==='function')stopReading();if(typeof requestPreview!=='undefined')requestPreview=null;modal.close();modal.innerHTML=''}
 modal.addEventListener('click',e=>{if(e.target===modal&&e.clientY<modal.getBoundingClientRect().top)close()});
 let date=today(),page='home',month,metric='minutes',period=7,planView='all',draft,editIndex,pending;
 const getDay=(s=date)=>state.days[s]||{};
@@ -87,16 +88,6 @@ function hero(){
   const day=idx>=0&&idx<state.plan.days.length?`День ${pad(idx+1)} / ${state.plan.days.length}`:'Дневник';
   return `<section class="hero ${w.type} ${w.title.length>15?'long':''}"><div class="sun"></div><img src="./athlete.webp" alt=""><div class="heroText"><div class="eyebrow"><i></i>${day}</div><div><div class="kind">${types[w.type]}</div><h2>${esc(w.title)}</h2></div><div class="meta">${icon('clock',16)} ${w.minutes} мин <span>·</span> ${icon('list',16)} ${w.items.length} упр.</div>
   ${btn('open',icon(session?.done?'check':'arrow',19)+(session?.done?'Итоги':session?'Продолжить':date>today()?'Посмотреть':'Начать'),'start')}</div></section>`
-}
-function habitList(){
-  const list=activeHabits(),count=list.filter(h=>getDay().checks?.includes(h.id)).length;
-  return title('Привычки',link('habits',count+' из '+list.length))+
-    `<div class="card">${list.map(h=>btn('habit:'+h.id,`<span class="box">${icon('check',15)}</span>${esc(h.name)}`,'habit '+(getDay().checks?.includes(h.id)?'checked':''))).join('')||row('habits','plus','Добавить привычку')}</div>`
-}
-function stats(){
-  const d=getDay(),h=d.health||{},k=totals().kcal;
-  const stat=(a,i,label,v,u,c)=>btn(a,`<span class="flex"><span class="doticon ${c}">${icon(i,18)}</span>${label}</span><b>${num(v)} <small>${u}</small></b>`,'card stat');
-  return title('Показатели',link('nav:chart','Динамика'))+`<div class="stats">${stat('nav:food','flame','Еда',k,'ккал','orange')}${stat('measure:sleep','moon','Сон',h.sleep,'ч','purple')}${stat('water','water','Вода',d.water||0,'мл','blue')}</div>`
 }
 function calendar(){
   const start=month+'-01';
@@ -175,12 +166,9 @@ function portion(){
  const f=values();
  $('#portion').textContent='В порции '+Object.keys(macros).map(k=>(f[k]===''?'—':num(f[k]*f.grams/100))+(k==='kcal'?' ккал':' г')).join(' / ');
 }
-function habits(){
- show('Привычки',note('Последние 14 дней · отметки и текущая серия')+state.habits.filter(h=>!h.archived).map(h=>`<div class="trail"><small>${esc(h.name)}</small><div>${span(plus(date,-13),14).map(s=>btn('daydetail:'+s,'',getDay(s).checks?.includes(h.id)?'hit':'',fmt(s))).join('')}</div></div>`).join('')+state.habits.map((h,i)=>row('changehabit:'+i,'edit',h.name,h.archived?'В архиве':'Серия · '+streak(h)+' дн.')).join('')+
-  form('habit:new',field('name','Новая привычка','','text','required maxlength="60"'),'Добавить'));
-}
 const filePicker=kind=>`<label class="picker">${icon('up',17)} Выбрать JSON<input type="file" name="${kind}" accept=".json,application/json,text/plain"></label>`;
 function download(name,data,ext){
+ if(window.devices?.native){window.devices.saveFile('yoga-fit-'+name+'-'+date+(ext||(typeof data==='string'?'.txt':'.json')),new Blob([typeof data==='string'?data:JSON.stringify(data,null,2)])).catch(()=>toast('Файл не передан'));return}
  const plain=typeof data==='string',a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([plain?data:JSON.stringify(data,null,2)],{type:plain?'text/plain;charset=utf-8':'application/json'}));
  a.download='yoga-fit-'+name+'-'+date+(ext|| (plain?'.txt':'.json'));
